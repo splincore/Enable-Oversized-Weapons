@@ -1,4 +1,5 @@
 ﻿using HarmonyLib;
+using RimWorld;
 using System.Collections.Generic;
 using System.Reflection.Emit;
 using UnityEngine;
@@ -22,31 +23,36 @@ namespace EnableOversizedWeapons
         [HarmonyPrefix]
         public static bool Prefix_Drawloc(Thing eq, ref Vector3 drawLoc)
         {
-            Pawn pawn = null;
-            CompEquippable compEquippable = eq.TryGetComp<CompEquippable>();
-            if (compEquippable != null)
+            if (eq.TryGetComp<CompEquippable>() is CompEquippable compEquippable)
             {
-                ThingWithComps parent = compEquippable.parent;
-                Pawn_EquipmentTracker pawn_EquipmentTracker = ((parent != null) ? parent.ParentHolder : null) as Pawn_EquipmentTracker;
-                if (pawn_EquipmentTracker != null)
+                if (compEquippable.parent is ThingWithComps parent)
                 {
-                    if (pawn_EquipmentTracker.pawn == null)
+                    if (parent.ParentHolder is Pawn_EquipmentTracker pawn_EquipmentTracker)
                     {
-                        return true;
+                        if (pawn_EquipmentTracker.pawn != null)
+                        {
+                            if (eq.StyleDef != null && eq.StyleDef.graphicData != null)
+                            {
+                                drawLoc += eq.StyleDef.graphicData.DrawOffsetForRot(pawn_EquipmentTracker.pawn.Rotation);
+                            }
+                            else
+                            {
+                                drawLoc += eq.def.graphicData.DrawOffsetForRot(pawn_EquipmentTracker.pawn.Rotation);
+                            }
+                        }
                     }
-                    else
+                    else if (parent.ParentHolder is Building_OutfitStand building_OutfitStand)
                     {
-                        pawn = pawn_EquipmentTracker.pawn;
+                        if (eq.StyleDef != null && eq.StyleDef.graphicData != null)
+                        {
+                            drawLoc += eq.StyleDef.graphicData.DrawOffsetForRot(building_OutfitStand.Rotation);
+                        }
+                        else
+                        {
+                            drawLoc += eq.def.graphicData.DrawOffsetForRot(building_OutfitStand.Rotation);
+                        }
                     }
-                }
-            }
-            if (eq.StyleDef != null && eq.StyleDef.graphicData != null)
-            {
-                drawLoc += eq.StyleDef.graphicData.DrawOffsetForRot(pawn.Rotation);
-            }
-            else
-            {
-                drawLoc += eq.def.graphicData.DrawOffsetForRot(pawn.Rotation);
+                }                
             }
             return true;
         }
